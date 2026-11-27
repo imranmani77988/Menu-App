@@ -1,0 +1,280 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized restaurant administrator account.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt"]
+    },
+    "RestaurantSettings": {
+      "title": "RestaurantSettings",
+      "description": "Restaurant branding, contact details, hours, theme, design tokens, and display preferences.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "logoUrl": { "type": "string", "maxLength": 600000 },
+        "coverUrl": { "type": "string", "maxLength": 600000 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "deliveryUrl": { "type": "string", "maxLength": 500 },
+        "address": { "type": "string", "maxLength": 300 },
+        "mapsUrl": { "type": "string", "maxLength": 500 },
+        "openingHours": { "type": "string", "maxLength": 200 },
+        "closingHours": { "type": "string", "maxLength": 100 },
+        "currencySymbol": { "type": "string", "maxLength": 12 },
+        "defaultTheme": { "type": "string", "enum": ["dark", "light"] },
+        "allowThemeToggle": { "type": "boolean" },
+        "showBestsellersSection": { "type": "boolean" },
+        "showRecommendedSection": { "type": "boolean" },
+        "showSpecialOffersSection": { "type": "boolean" },
+        "specialOfferTitle": { "type": "string", "maxLength": 140 },
+        "specialOfferDescription": { "type": "string", "maxLength": 400 },
+        "footerText": { "type": "string", "maxLength": 300 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "tiktokUrl": { "type": "string", "maxLength": 300 },
+        "websiteUrl": { "type": "string", "maxLength": 300 },
+        "accentColor": { "type": "string", "maxLength": 24 },
+        "backgroundColor": { "type": "string", "maxLength": 24 },
+        "surfaceColor": { "type": "string", "maxLength": 24 },
+        "textColor": { "type": "string", "maxLength": 24 },
+        "cardRadius": { "type": "string", "enum": ["sharp", "subtle", "rounded"] },
+        "headingFont": { "type": "string", "enum": ["editorial", "classic", "modern"] },
+        "showGrainTexture": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "currencySymbol", "defaultTheme", "updatedAt"]
+    },
+    "HomepageConfig": {
+      "title": "HomepageConfig",
+      "description": "Restaurant landing link hub hero banner, welcome text, and customizable visual link cards.",
+      "type": "object",
+      "properties": {
+        "heroTitle": { "type": "string", "maxLength": 160 },
+        "heroImageUrl": { "type": "string", "maxLength": 750000 },
+        "welcomeMessage": { "type": "string", "maxLength": 180 },
+        "introText": { "type": "string", "maxLength": 600 },
+        "showIntro": { "type": "boolean" },
+        "cards": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["welcomeMessage", "introText", "showIntro", "cards", "updatedAt"]
+    },
+    "PublishConfig": {
+      "title": "PublishConfig",
+      "description": "Tracks public menu publication status and draft sync state.",
+      "type": "object",
+      "properties": {
+        "isPublished": { "type": "boolean" },
+        "version": { "type": "number" },
+        "hasUnpublishedChanges": { "type": "boolean" },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "publishedBy": { "type": "string", "maxLength": 128 },
+        "lastEditedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["isPublished", "version", "hasUnpublishedChanges", "lastEditedAt"]
+    },
+    "MenuCategory": {
+      "title": "MenuCategory",
+      "description": "A menu category with ordering and visibility controls.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": { "type": "string", "maxLength": 300 },
+        "imageUrl": { "type": "string", "maxLength": 600000 },
+        "order": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "isVisible": { "type": "boolean" },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "order", "isActive", "isVisible", "isSample", "createdAt", "updatedAt"]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "A restaurant dish or beverage with pricing, portions, dietary info, and flags.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "categoryId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subtitle": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 800 },
+        "price": { "type": "number" },
+        "compareAtPrice": { "type": "number" },
+        "imageUrl": { "type": "string", "maxLength": 600000 },
+        "labels": { "type": "array" },
+        "dietary": { "type": "array" },
+        "allergens": { "type": "array" },
+        "variations": { "type": "array" },
+        "addons": { "type": "array" },
+        "isBestseller": { "type": "boolean" },
+        "isPopular": { "type": "boolean" },
+        "isRecommended": { "type": "boolean" },
+        "isSpecialOffer": { "type": "boolean" },
+        "isAvailable": { "type": "boolean" },
+        "isVisible": { "type": "boolean" },
+        "isSample": { "type": "boolean" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "categoryId",
+        "name",
+        "price",
+        "isBestseller",
+        "isPopular",
+        "isRecommended",
+        "isSpecialOffer",
+        "isAvailable",
+        "isVisible",
+        "isSample",
+        "order",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Uploaded image metadata and Firebase Storage reference.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": { "type": "string", "maxLength": 160 },
+        "url": { "type": "string", "maxLength": 750000 },
+        "storagePath": { "type": "string", "maxLength": 300 },
+        "mimeType": { "type": "string", "maxLength": 60 },
+        "sizeBytes": { "type": "number" },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "usage": {
+          "type": "string",
+          "enum": ["logo", "cover", "category", "item", "general"]
+        },
+        "uploadedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "url", "storagePath", "mimeType", "sizeBytes", "usage", "uploadedBy", "createdAt"]
+    },
+    "MenuBackup": {
+      "title": "MenuBackup",
+      "description": "Versioned snapshot of restaurant settings, homepage, categories, and menu items for backup and recovery.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "note": { "type": "string", "maxLength": 200 },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdByEmail": { "type": "string", "maxLength": 254 },
+        "categoryCount": { "type": "number" },
+        "itemCount": { "type": "number" },
+        "snapshotJson": { "type": "string", "maxLength": 900000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "note", "createdByUid", "createdByEmail", "categoryCount", "itemCount", "snapshotJson", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin accounts allowed to manage the restaurant menu."
+    },
+    "/settings/restaurant": {
+      "schema": { "$ref": "#/entities/RestaurantSettings" },
+      "description": "Draft restaurant settings editable only by admins."
+    },
+    "/settings/homepage": {
+      "schema": { "$ref": "#/entities/HomepageConfig" },
+      "description": "Draft homepage link hub configuration editable only by admins."
+    },
+    "/published/restaurant": {
+      "schema": { "$ref": "#/entities/RestaurantSettings" },
+      "description": "Published restaurant settings visible to customers."
+    },
+    "/published/homepage": {
+      "schema": { "$ref": "#/entities/HomepageConfig" },
+      "description": "Published homepage link hub visible to customers."
+    },
+    "/published/config": {
+      "schema": { "$ref": "#/entities/PublishConfig" },
+      "description": "Menu publish state and version metadata."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/MenuCategory" },
+      "description": "Draft menu categories managed in the admin dashboard."
+    },
+    "/published_categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/MenuCategory" },
+      "description": "Published menu categories readable by public customers."
+    },
+    "/items/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Draft menu items managed in the admin dashboard."
+    },
+    "/published_items/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Published menu items readable by public customers."
+    },
+    "/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Image asset references stored in Firebase Storage and uploaded by admins."
+    },
+    "/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/MenuBackup" },
+      "description": "Admin menu & website snapshots for point-in-time recovery."
+    }
+  }
+}

@@ -1,0 +1,469 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Hardened Primitives
+    // ---------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'imranmani77988h@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ---------------------------------------------------------
+    // Connection Probe (Single fixed doc read only)
+    // ---------------------------------------------------------
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // ---------------------------------------------------------
+    // Entity Validation Blueprints
+    // ---------------------------------------------------------
+    function isValidAdminUser(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt']) &&
+        data.uid is string && data.uid == adminId && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        data.role in ['owner', 'admin'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidRestaurantSettings(data) {
+      return data.keys().hasAll([
+          'name', 'tagline', 'description', 'logoUrl', 'coverUrl',
+          'phone', 'whatsapp', 'deliveryUrl', 'address', 'mapsUrl',
+          'openingHours', 'closingHours', 'currencySymbol',
+          'defaultTheme', 'allowThemeToggle',
+          'showBestsellersSection', 'showRecommendedSection', 'showSpecialOffersSection',
+          'specialOfferTitle', 'specialOfferDescription', 'footerText',
+          'instagramUrl', 'facebookUrl', 'tiktokUrl', 'websiteUrl',
+          'accentColor', 'backgroundColor', 'surfaceColor', 'textColor',
+          'cardRadius', 'headingFont', 'showGrainTexture', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'tagline', 'description', 'logoUrl', 'coverUrl',
+          'phone', 'whatsapp', 'deliveryUrl', 'address', 'mapsUrl',
+          'openingHours', 'closingHours', 'currencySymbol',
+          'defaultTheme', 'allowThemeToggle',
+          'showBestsellersSection', 'showRecommendedSection', 'showSpecialOffersSection',
+          'specialOfferTitle', 'specialOfferDescription', 'footerText',
+          'instagramUrl', 'facebookUrl', 'tiktokUrl', 'websiteUrl',
+          'accentColor', 'backgroundColor', 'surfaceColor', 'textColor',
+          'cardRadius', 'headingFont', 'showGrainTexture', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() <= 120 &&
+        data.tagline is string && data.tagline.size() <= 200 &&
+        data.description is string && data.description.size() <= 1000 &&
+        data.logoUrl is string && data.logoUrl.size() <= 600000 &&
+        data.coverUrl is string && data.coverUrl.size() <= 600000 &&
+        data.phone is string && data.phone.size() <= 40 &&
+        data.whatsapp is string && data.whatsapp.size() <= 40 &&
+        data.deliveryUrl is string && data.deliveryUrl.size() <= 500 &&
+        data.address is string && data.address.size() <= 300 &&
+        data.mapsUrl is string && data.mapsUrl.size() <= 500 &&
+        data.openingHours is string && data.openingHours.size() <= 200 &&
+        data.closingHours is string && data.closingHours.size() <= 100 &&
+        data.currencySymbol is string && data.currencySymbol.size() >= 1 && data.currencySymbol.size() <= 12 &&
+        data.defaultTheme in ['dark', 'light'] &&
+        data.allowThemeToggle is bool &&
+        data.showBestsellersSection is bool &&
+        data.showRecommendedSection is bool &&
+        data.showSpecialOffersSection is bool &&
+        data.specialOfferTitle is string && data.specialOfferTitle.size() <= 140 &&
+        data.specialOfferDescription is string && data.specialOfferDescription.size() <= 400 &&
+        data.footerText is string && data.footerText.size() <= 300 &&
+        data.instagramUrl is string && data.instagramUrl.size() <= 300 &&
+        data.facebookUrl is string && data.facebookUrl.size() <= 300 &&
+        data.tiktokUrl is string && data.tiktokUrl.size() <= 300 &&
+        data.websiteUrl is string && data.websiteUrl.size() <= 300 &&
+        data.accentColor is string && data.accentColor.size() <= 24 &&
+        data.backgroundColor is string && data.backgroundColor.size() <= 24 &&
+        data.surfaceColor is string && data.surfaceColor.size() <= 24 &&
+        data.textColor is string && data.textColor.size() <= 24 &&
+        data.cardRadius in ['sharp', 'subtle', 'rounded'] &&
+        data.headingFont in ['editorial', 'classic', 'modern'] &&
+        data.showGrainTexture is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHomepageConfig(data) {
+      return data.keys().hasAll([
+          'heroTitle', 'heroImageUrl', 'welcomeMessage', 'introText', 'showIntro', 'cards', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'heroTitle', 'heroImageUrl', 'welcomeMessage', 'introText', 'showIntro', 'cards', 'updatedAt'
+        ]) &&
+        data.heroTitle is string && data.heroTitle.size() <= 160 &&
+        data.heroImageUrl is string && data.heroImageUrl.size() <= 750000 &&
+        data.welcomeMessage is string && data.welcomeMessage.size() <= 180 &&
+        data.introText is string && data.introText.size() <= 600 &&
+        data.showIntro is bool &&
+        data.cards is list && data.cards.size() <= 12 && (data.cards.size() == 0 || data.cards[0] is map) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublishConfig(data) {
+      return data.keys().hasAll(['isPublished', 'version', 'hasUnpublishedChanges', 'publishedAt', 'publishedBy', 'lastEditedAt']) &&
+        data.keys().hasOnly(['isPublished', 'version', 'hasUnpublishedChanges', 'publishedAt', 'publishedBy', 'lastEditedAt']) &&
+        data.isPublished is bool &&
+        data.version is number && data.version >= 0 &&
+        data.hasUnpublishedChanges is bool &&
+        (data.publishedAt == null || data.publishedAt is timestamp) &&
+        data.publishedBy is string && data.publishedBy.size() <= 128 &&
+        data.lastEditedAt is timestamp;
+    }
+
+    function isValidMenuCategory(data, categoryId) {
+      return data.keys().hasAll(['id', 'name', 'description', 'imageUrl', 'order', 'isActive', 'isVisible', 'isSample', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'description', 'imageUrl', 'order', 'isActive', 'isVisible', 'isSample', 'createdAt', 'updatedAt']) &&
+        data.id is string && data.id == categoryId && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.description is string && data.description.size() <= 300 &&
+        data.imageUrl is string && data.imageUrl.size() <= 600000 &&
+        data.order is number && data.order >= 0 &&
+        data.isActive is bool &&
+        data.isVisible is bool &&
+        data.isSample is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMenuItem(data, itemId) {
+      return data.keys().hasAll([
+          'id', 'categoryId', 'name', 'subtitle', 'description',
+          'price', 'compareAtPrice', 'imageUrl',
+          'labels', 'dietary', 'allergens', 'variations', 'addons',
+          'isBestseller', 'isPopular', 'isRecommended', 'isSpecialOffer',
+          'isAvailable', 'isVisible', 'isSample', 'order', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'categoryId', 'name', 'subtitle', 'description',
+          'price', 'compareAtPrice', 'imageUrl',
+          'labels', 'dietary', 'allergens', 'variations', 'addons',
+          'isBestseller', 'isPopular', 'isRecommended', 'isSpecialOffer',
+          'isAvailable', 'isVisible', 'isSample', 'order', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == itemId && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 128 && data.categoryId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.subtitle is string && data.subtitle.size() <= 160 &&
+        data.description is string && data.description.size() <= 800 &&
+        data.price is number && data.price >= 0 &&
+        data.compareAtPrice is number && data.compareAtPrice >= 0 &&
+        data.imageUrl is string && data.imageUrl.size() <= 600000 &&
+        data.labels is list && data.labels.size() <= 8 && (data.labels.size() == 0 || data.labels[0] is string) &&
+        data.dietary is list && data.dietary.size() <= 6 && (data.dietary.size() == 0 || data.dietary[0] is string) &&
+        data.allergens is list && data.allergens.size() <= 10 && (data.allergens.size() == 0 || data.allergens[0] is string) &&
+        data.variations is list && data.variations.size() <= 12 && (data.variations.size() == 0 || data.variations[0] is map) &&
+        data.addons is list && data.addons.size() <= 15 && (data.addons.size() == 0 || data.addons[0] is map) &&
+        data.isBestseller is bool &&
+        data.isPopular is bool &&
+        data.isRecommended is bool &&
+        data.isSpecialOffer is bool &&
+        data.isAvailable is bool &&
+        data.isVisible is bool &&
+        data.isSample is bool &&
+        data.order is number && data.order >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMediaAsset(data, mediaId) {
+      return data.keys().hasAll(['id', 'name', 'url', 'storagePath', 'mimeType', 'sizeBytes', 'width', 'height', 'usage', 'uploadedBy', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'name', 'url', 'storagePath', 'mimeType', 'sizeBytes', 'width', 'height', 'usage', 'uploadedBy', 'createdAt']) &&
+        data.id is string && data.id == mediaId && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+        data.url is string && data.url.size() >= 1 && data.url.size() <= 750000 &&
+        data.storagePath is string && data.storagePath.size() <= 300 &&
+        data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 60 &&
+        data.sizeBytes is number && data.sizeBytes >= 0 &&
+        data.width is number && data.width >= 0 &&
+        data.height is number && data.height >= 0 &&
+        data.usage in ['logo', 'cover', 'category', 'item', 'general'] &&
+        data.uploadedBy is string && data.uploadedBy == request.auth.uid && data.uploadedBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMenuBackup(data, backupId) {
+      return data.keys().hasAll(['id', 'note', 'createdByUid', 'createdByEmail', 'categoryCount', 'itemCount', 'snapshotJson', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'note', 'createdByUid', 'createdByEmail', 'categoryCount', 'itemCount', 'snapshotJson', 'createdAt']) &&
+        data.id is string && data.id == backupId && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.note is string && data.note.size() <= 200 &&
+        data.createdByUid is string && data.createdByUid == request.auth.uid && data.createdByUid.size() <= 128 &&
+        data.createdByEmail is string && data.createdByEmail.size() <= 254 &&
+        data.categoryCount is number && data.categoryCount >= 0 &&
+        data.itemCount is number && data.itemCount >= 0 &&
+        data.snapshotJson is string && data.snapshotJson.size() >= 2 && data.snapshotJson.size() <= 900000 &&
+        data.createdAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // Admins Collection (Admin Only)
+    // ---------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isAdmin() &&
+        isValidAdminUser(incoming(), adminId) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(adminId) && isAdmin() &&
+        isValidAdminUser(incoming(), adminId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role']);
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Draft Settings & Homepage (Admin Only)
+    // ---------------------------------------------------------
+    match /settings/restaurant {
+      allow get: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidRestaurantSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidRestaurantSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'tagline', 'description', 'logoUrl', 'coverUrl',
+          'phone', 'whatsapp', 'deliveryUrl', 'address', 'mapsUrl',
+          'openingHours', 'closingHours', 'currencySymbol',
+          'defaultTheme', 'allowThemeToggle',
+          'showBestsellersSection', 'showRecommendedSection', 'showSpecialOffersSection',
+          'specialOfferTitle', 'specialOfferDescription', 'footerText',
+          'instagramUrl', 'facebookUrl', 'tiktokUrl', 'websiteUrl',
+          'accentColor', 'backgroundColor', 'surfaceColor', 'textColor',
+          'cardRadius', 'headingFont', 'showGrainTexture', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /settings/homepage {
+      allow get: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidHomepageConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidHomepageConfig(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'heroTitle', 'heroImageUrl', 'welcomeMessage', 'introText', 'showIntro', 'cards', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Draft Categories (Admin Only)
+    // ---------------------------------------------------------
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(categoryId) && isAdmin() &&
+        isValidMenuCategory(incoming(), categoryId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(categoryId) && isAdmin() &&
+        isValidMenuCategory(incoming(), categoryId) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'description', 'imageUrl', 'order', 'isActive', 'isVisible', 'isSample', 'updatedAt'
+        ]);
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Draft Menu Items (Admin Only)
+    // ---------------------------------------------------------
+    match /items/{itemId} {
+      allow get: if isValidId(itemId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(itemId) && isAdmin() &&
+        isValidMenuItem(incoming(), itemId) &&
+        (
+          exists(/databases/$(database)/documents/categories/$(incoming().categoryId)) ||
+          existsAfter(/databases/$(database)/documents/categories/$(incoming().categoryId))
+        ) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(itemId) && isAdmin() &&
+        isValidMenuItem(incoming(), itemId) &&
+        (
+          exists(/databases/$(database)/documents/categories/$(incoming().categoryId)) ||
+          existsAfter(/databases/$(database)/documents/categories/$(incoming().categoryId))
+        ) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'categoryId', 'name', 'subtitle', 'description',
+          'price', 'compareAtPrice', 'imageUrl',
+          'labels', 'dietary', 'allergens', 'variations', 'addons',
+          'isBestseller', 'isPopular', 'isRecommended', 'isSpecialOffer',
+          'isAvailable', 'isVisible', 'isSample', 'order', 'updatedAt'
+        ]);
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Media Assets (Admin Only)
+    // ---------------------------------------------------------
+    match /media/{mediaId} {
+      allow get: if isValidId(mediaId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(mediaId) && isAdmin() &&
+        isValidMediaAsset(incoming(), mediaId) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(mediaId) && isAdmin() &&
+        isValidMediaAsset(incoming(), mediaId) &&
+        incoming().id == existing().id &&
+        incoming().uploadedBy == existing().uploadedBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'usage']);
+      allow delete: if isValidId(mediaId) && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Backups Collection (Admin Only, Immutable Snapshots)
+    // ---------------------------------------------------------
+    match /backups/{backupId} {
+      allow get: if isValidId(backupId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(backupId) && isAdmin() &&
+        isValidMenuBackup(incoming(), backupId) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(backupId) && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Published Restaurant Config, Settings & Homepage (Public Read, Admin Write)
+    // ---------------------------------------------------------
+    match /published/config {
+      allow get: if true;
+      allow create: if isAdmin() &&
+        isValidPublishConfig(incoming()) &&
+        incoming().lastEditedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidPublishConfig(incoming()) &&
+        incoming().lastEditedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'isPublished', 'version', 'hasUnpublishedChanges', 'publishedAt', 'publishedBy', 'lastEditedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /published/restaurant {
+      allow get: if true;
+      allow create: if isAdmin() &&
+        isValidRestaurantSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidRestaurantSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'tagline', 'description', 'logoUrl', 'coverUrl',
+          'phone', 'whatsapp', 'deliveryUrl', 'address', 'mapsUrl',
+          'openingHours', 'closingHours', 'currencySymbol',
+          'defaultTheme', 'allowThemeToggle',
+          'showBestsellersSection', 'showRecommendedSection', 'showSpecialOffersSection',
+          'specialOfferTitle', 'specialOfferDescription', 'footerText',
+          'instagramUrl', 'facebookUrl', 'tiktokUrl', 'websiteUrl',
+          'accentColor', 'backgroundColor', 'surfaceColor', 'textColor',
+          'cardRadius', 'headingFont', 'showGrainTexture', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /published/homepage {
+      allow get: if true;
+      allow create: if isAdmin() &&
+        isValidHomepageConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidHomepageConfig(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'heroTitle', 'heroImageUrl', 'welcomeMessage', 'introText', 'showIntro', 'cards', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Published Categories (Public Read Visible, Admin Full)
+    // ---------------------------------------------------------
+    match /published_categories/{categoryId} {
+      allow get: if isValidId(categoryId) && (
+        isAdmin() || existing().isVisible == true
+      );
+      allow list: if isAdmin() || existing().isVisible == true;
+      allow create: if isValidId(categoryId) && isAdmin() &&
+        isValidMenuCategory(incoming(), categoryId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(categoryId) && isAdmin() &&
+        isValidMenuCategory(incoming(), categoryId) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'description', 'imageUrl', 'order', 'isActive', 'isVisible', 'isSample', 'createdAt', 'updatedAt'
+        ]);
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Published Menu Items (Public Read Visible, Admin Full)
+    // ---------------------------------------------------------
+    match /published_items/{itemId} {
+      allow get: if isValidId(itemId) && (
+        isAdmin() || existing().isVisible == true
+      );
+      allow list: if isAdmin() || existing().isVisible == true;
+      allow create: if isValidId(itemId) && isAdmin() &&
+        isValidMenuItem(incoming(), itemId) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(itemId) && isAdmin() &&
+        isValidMenuItem(incoming(), itemId) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'categoryId', 'name', 'subtitle', 'description',
+          'price', 'compareAtPrice', 'imageUrl',
+          'labels', 'dietary', 'allergens', 'variations', 'addons',
+          'isBestseller', 'isPopular', 'isRecommended', 'isSpecialOffer',
+          'isAvailable', 'isVisible', 'isSample', 'order', 'createdAt', 'updatedAt'
+        ]);
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+  }
+}
